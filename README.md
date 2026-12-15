@@ -10,6 +10,8 @@ pinned: false
 
 # 央视每日新闻 · 文字版
 
+**长期线上地址：<https://cctv-daily-transcript.onrender.com>**（Render 免费 Web Service · [GitHub 源码](https://github.com/YYYcjj/cctv-daily-transcript)）
+
 按频道与播出顺序翻阅中央电视台每天播出的新闻：以央视网官方节目页为来源，把《新闻联播》整理成按当晚播出顺序排列的文字版，每条新闻都附上对应的官方视频链接；《焦点访谈》提供完整文字稿，其他主要新闻栏目提供官方“节目要目”，并尽量把央视网给出的单条视频标题、简述和时长列成“节目分条”。可以按日期回查、按频道筛选，也可以在某一天的全部节目文字中搜索关键词。
 
 > 非官方网站，仅供个人阅读与检索。节目与文字版权归中央广播电视总台所有，完整内容请以央视网官方视频为准。
@@ -78,40 +80,35 @@ macOS 第一次让 Node 接收入站连接时，如果系统弹出“是否允�
 
 界面按视口宽度而不是操作系统适配：320 / 360 / 390 宽的手机、768 宽的平板与 1024 / 1440 宽的桌面都做过布局检查。手机端节目单可左右滑动，正文目录改为常驻“目录”按钮 + 底部目录抽屉，触屏与键盘都可操作。
 
-局域网访问适合同一网络里的手机、平板；如果要把站点发给不在同一 Wi-Fi 下的人，请看下一节的临时公用地址。
+局域网访问适合同一网络里的手机、平板；如果要把站点发给不在同一 Wi-Fi 下的人，请看下一节的长期公用地址。
 
 ### 公用（公网）访问
 
-目前这次运行使用的公用入口是 OpenHole 的命名子域：
+当前长期线上入口是部署在 Render 的免费 Web Service：
 
-**<https://cctv-daily.ophl.link>**
+**<https://cctv-daily-transcript.onrender.com>**
 
-这个地址不要求访问者在同一 Wi-Fi，对方也不需要安装软件。OpenHole 是第三方隧道服务（无需账号）：命名子域在连接期间固定，WebSocket 断开后客户端会自动重连并继续使用该名字；客户端还会在本地保存回收 token，进程退出后在短暂保留期内可尝试认领同一个子域。本次下载的 OpenHole 0.3.2 二进制已按官方 SHA-256 校验。
+源码在 [GitHub 仓库](https://github.com/YYYcjj/cctv-daily-transcript)，推送到 `main` 会自动触发 Render 重新部署。这个地址不依赖本机是否开机，任何网络下的手机、平板、电脑都能打开。Render 免费实例闲置约 15 分钟后会自动休眠，下一次访问时自动冷启动（首次打开可能需要几十秒）；运行期间服务每 15 分钟检查一次当天的新闻更新。
 
-重建这个入口：
+本地临时隧道只作为开发预览 / 备用，不建议作为长期分享地址：
 
 ```bash
-# 终端 A：保持服务运行
-node server.mjs
-
-# 终端 B：OpenHole 命名子域（安装说明：https://openhole.dev/docs/installation）
-openhole 4173 --subdomain cctv-daily
-# 或：npm run share:named
+# OpenHole 命名子域（需要先安装 openhole）
+npm run share:named
+# Tunnelmole（随机地址）
+npm run share
+# localhost.run SSH 隧道
+npm run share:ssh
 ```
 
-也可以使用其他免费临时隧道做备用：
-
-- `npm run share`：Tunnelmole（通过 `npx -y tunnelmole@2.4.4 4173`），会打印一个随机的 `https://….tunnelmole.net` 地址；
-- `npm run share:ssh`：系统自带 `ssh` 的 localhost.run 隧道（不装 Node 包，但可能被免费限速并轮换域名）。
-
-免费匿名入口都无法保证永久在线。要达到长期稳定，仍建议部署到有公网地址的云主机 / 反向代理，或使用带自有域名的 Cloudflare Named Tunnel。本次已尽量延长可用时间：使用命名子域和自动重连、为隧道加退出重启守护、阻止机器的闲置休眠；但这台电脑休眠、断网或关机仍会影响链接。公用链接没有登录，拿到链接的人都能访问这份公开阅读页面。
+这些免费匿名隧道都可能限速或失效；公用链接没有登录，拿到链接的人都能访问这份公开阅读页面。
 
 ### 部署到免费长期平台
 
-仓库已经自带 `Dockerfile`、`.dockerignore`、`render.yaml`、`railway.json`，以及 Hugging Face Space 所需的 README 前置元数据（`sdk: docker`、`app_port: 7860`）。同一镜像可用于三个平台：
+仓库已经自带 `Dockerfile`、`.dockerignore`、`render.yaml`、`railway.json`，以及 Hugging Face Space 所需的 README 前置元数据（`sdk: docker`、`app_port: 7860`）。同一镜像可用于三个平台；当前长期线上地址就是用这里的 `render.yaml` 部署的：
 
-- **Hugging Face Spaces（推荐）**：新建 Docker Space 后上传整个目录（或使用 `huggingface_hub` 的 `create_repo` / `upload_folder`）。免费 CPU 基础硬件即可；免费 Space 约闲置 48 小时后休眠，下次访问会自动冷启动。上传时要把 `data/archive/` 一起上传，否则首次启动没有预抓取数据。
-- **Render**：把本目录推到 GitHub 后新建 Web Service（Docker），或直接导入仓库里的 `render.yaml`（free / singapore / `/api/health`）。免费实例闲置约 15 分钟后休眠，访问时自动冷启动；免费运行小时数以平台当前政策为准。
+- **Render（当前使用）**：把本目录推到 GitHub 后新建 Web Service（Docker），或直接导入仓库里的 `render.yaml`（free / singapore / `/api/health`）。免费实例闲置约 15 分钟后休眠，访问时自动冷启动；免费运行小时数以平台当前政策为准。
+- **Hugging Face Spaces（备选）**：新建 Docker Space 后上传整个目录（或使用 `huggingface_hub` 的 `create_repo` / `upload_folder`）。免费 CPU 基础硬件即可；免费 Space 约闲置 48 小时后休眠，下次访问会自动冷启动。上传时要把 `data/archive/` 一起上传，否则首次启动没有预抓取数据。
 - **Railway**：用 GitHub 连接仓库新建项目，Railway 会读取 `Dockerfile` / `railway.json` 并注入 `PORT`。免费额度、休眠和计费规则以 Railway 当前政策为准。
 
 这三个平台都需要 GitHub / Hugging Face / Railway 账号授权，仓库里不包含任何账号令牌。把本目录推到公开仓库时，`data/archive/` 的 32 天快照与官方节目分条会一起进入镜像；平台上的自动刷新写入临时磁盘，重启后回到镜像内的快照（历史日期仍可在访问时通过 `/api/day` 按需重取）。`data/archive/` 现已不再被 `.gitignore` 排除。
@@ -258,7 +255,7 @@ central-news/
 npm test
 ```
 
-单元测试（16 项）覆盖页面解析、正文提取、标题清理、要目分段、官方分条分组与编号、日期运算、频道 / 节目配置一致性等纯逻辑，不需要联网。浏览器交互（频道切换、日期弹层、月历、按需加载 2022 年的日期、全文 / 要目 / 分条切换、桌面目录跳转后常驻、手机目录抽屉连续选条、当天搜索与分条定位、复制链接、URL 状态恢复等）已在 Chromium 中用 Playwright 实际走过一遍，并额外通过 `http://192.168.1.3:4173` 的局域网地址验证了桌面端和手机端的加载、目录、搜索与抽屉操作；公用隧道地址也已从外部抓取验证可以返回此页面。项目本身不依赖 Playwright。
+单元测试（16 项）覆盖页面解析、正文提取、标题清理、要目分段、官方分条分组与编号、日期运算、频道 / 节目配置一致性等纯逻辑，不需要联网。浏览器交互（频道切换、日期弹层、月历、按需加载 2022 年的日期、全文 / 要目 / 分条切换、桌面目录跳转后常驻、手机目录抽屉连续选条、当天搜索与分条定位、复制链接、URL 状态恢复等）已在 Chromium 中用 Playwright 实际走过一遍，并额外通过 `http://192.168.1.3:4173` 的局域网地址验证了桌面端和手机端的加载、目录、搜索与抽屉操作；Render 公网地址 `https://cctv-daily-transcript.onrender.com` 上也验证了首页、目录跳转、节目分条搜索、历史日期和手机端目录。项目本身不依赖 Playwright。
 
 ## 使用提示与边界
 
