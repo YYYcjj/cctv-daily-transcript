@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: cctv-daily-transcript
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: TZ
+        value: Asia/Shanghai
+      - key: AUTO_REFRESH
+        value: "1"

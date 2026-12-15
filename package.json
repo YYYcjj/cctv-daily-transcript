@@ -1,0 +1,19 @@
+{
+  "name": "cctv-daily-transcript",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "央视每日新闻文字版 — 按频道与播出顺序整理的中央电视台每日新闻文字实录，附官方视频链接，可按日期回查。",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "fetch": "node scripts/fetch-archive.mjs",
+    "share": "npx -y tunnelmole@2.4.4 4173",
+    "share:ssh": "bash scripts/share-public.sh",
+    "share:named": "openhole 4173 --subdomain cctv-daily",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

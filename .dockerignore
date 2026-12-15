@@ -1,0 +1,8 @@
+.git
+node_modules
+docs
+test
+.DS_Store
+*.log
+data/*.tmp
+data/archive/*.tmp
