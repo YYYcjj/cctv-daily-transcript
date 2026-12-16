@@ -1,0 +1,44 @@
+name: Refresh CCTV archive
+
+on:
+  schedule:
+    # 13:10 UTC = 21:10 Asia/Shanghai, after the evening News broadcast
+    - cron: "10 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-archive
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Fetch missing recent days
+        run: node scripts/fetch-archive.mjs --days 7
+
+      - name: Commit archive updates
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/archive
+          if git diff --cached --quiet; then
+            echo "Archive is already up to date."
+          else
+            git commit -m "Refresh CCTV archive snapshot"
+            git push
+          fi
