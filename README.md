@@ -88,7 +88,7 @@ macOS 第一次让 Node 接收入站连接时，如果系统弹出“是否允�
 
 **<https://cctv-daily-transcript.onrender.com>**
 
-源码在 [GitHub 仓库](https://github.com/YYYcjj/cctv-daily-transcript)，推送到 `main` 会自动触发 Render 重新部署。这个地址不依赖本机是否开机，任何网络下的手机、平板、电脑都能打开。Render 免费实例闲置约 15 分钟后会自动休眠，下一次访问时自动冷启动（首次打开可能需要几十秒）；仓库里的 `Keep Render service awake` GitHub Actions 每 5 分钟请求一次 `/api/health` 来保持实例活跃。另有一个每日 21:10（北京时间）运行的 `Refresh CCTV archive` 工作流，自动补齐最近 7 天存档并提交回仓库，Render 随之自动重新部署；运行期间服务本身也会每 15 分钟检查一次当天的新闻更新。
+源码在 [GitHub 仓库](https://github.com/YYYcjj/cctv-daily-transcript)，推送到 `main` 会自动触发 Render 重新部署。这个地址不依赖本机是否开机，任何网络下的手机、平板、电脑都能打开。Render 免费实例约闲置 15 分钟后会休眠，再次访问时自动冷启动（首次可能需要几十秒）。为尽量保持常驻，服务检测到 Render 提供的 `RENDER_EXTERNAL_URL` 后会每 9 分钟请求一次自己的 `/api/health`；仓库里也配置了每 5 分钟触发一次的 `Keep Render service awake` GitHub Actions。每日 21:10（北京时间）运行的 `Refresh CCTV archive` 工作流会补齐最近 7 天存档并提交回仓库，Render 随之自动重新部署；服务自身也每 15 分钟检查当天更新。若保活未执行或平台休眠策略变化，访问仍会自动唤醒，不依赖本机。
 
 本地临时隧道只作为开发预览 / 备用，不建议作为长期分享地址：
 
@@ -107,7 +107,7 @@ npm run share:ssh
 
 仓库已经自带 `Dockerfile`、`.dockerignore`、`render.yaml`、`railway.json`，以及 Hugging Face Space 所需的 README 前置元数据（`sdk: docker`、`app_port: 7860`）。同一镜像可用于三个平台；当前长期线上地址就是用这里的 `render.yaml` 部署的：
 
-- **Render（当前使用）**：把本目录推到 GitHub 后新建 Web Service（Docker），或直接导入仓库里的 `render.yaml`（free / singapore / `/api/health`）。免费实例闲置约 15 分钟后休眠，访问时自动冷启动；免费运行小时数以平台当前政策为准。
+- **Render（当前使用）**：把本目录推到 GitHub 后新建 Web Service（Docker），或直接导入仓库里的 `render.yaml`（free / singapore / `/api/health`）。Render 会自动注入 `RENDER_EXTERNAL_URL`，服务会用它自 ping；免费实例闲置约 15 分钟后休眠，访问时自动冷启动；免费运行小时数以平台当前政策为准。
 - **Hugging Face Spaces（备选）**：新建 Docker Space 后上传整个目录（或使用 `huggingface_hub` 的 `create_repo` / `upload_folder`）。免费 CPU 基础硬件即可；免费 Space 约闲置 48 小时后休眠，下次访问会自动冷启动。上传时要把 `data/archive/` 一起上传，否则首次启动没有预抓取数据。
 - **Railway**：用 GitHub 连接仓库新建项目，Railway 会读取 `Dockerfile` / `railway.json` 并注入 `PORT`。免费额度、休眠和计费规则以 Railway 当前政策为准。
 

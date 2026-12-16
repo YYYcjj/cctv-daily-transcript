@@ -23,6 +23,14 @@ const PORT = Number.parseInt(process.env.PORT || '4173', 10);
 // 只想允许本机访问时，用 HOST=127.0.0.1 启动。
 const HOST = process.env.HOST || '0.0.0.0';
 const AUTO_REFRESH = process.env.AUTO_REFRESH !== '0';
+// Render 免费 Web Service 闲置约 15 分钟会休眠。部署到 Render 后，用它自动提供的
+// RENDER_EXTERNAL_URL 每隔几分钟请求一次自己的健康检查，避免免费实例闲置休眠。
+// 本地运行或没有设置这个变量时不会发送任何请求。
+const SELF_URL = (process.env.RENDER_EXTERNAL_URL || process.env.SELF_URL || '').replace(/\/+$/, '');
+const SELF_PING_INTERVAL_MS = Math.max(
+  1000,
+  Number.parseInt(process.env.SELF_PING_INTERVAL_MS || '', 10) || 9 * 60 * 1000
+);
 const gzip = promisify(zlib.gzip);
 
 function getAccessUrls() {
@@ -59,6 +67,7 @@ const MIME_TYPES = {
 };
 
 let refreshTimer = null;
+let selfPingTimer = null;
 let lastManualRefreshAt = 0;
 let pendingDayLoads = 0;
 const MAX_PENDING_DAY_LOADS = 2;
@@ -291,6 +300,31 @@ function scheduleAutoRefresh() {
   refreshTimer.unref?.();
 }
 
+function scheduleSelfPing() {
+  if (!SELF_URL) return;
+  const ping = () => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30_000);
+    fetch(`${SELF_URL}/api/health`, {
+      headers: { 'user-agent': 'cctv-daily-self-ping' },
+      signal: controller.signal
+    })
+      .then((response) => {
+        if (!response.ok) console.log(`[self-ping] HTTP ${response.status}`);
+      })
+      .catch((error) => console.log('[self-ping]', String(error?.message || error)))
+      .finally(() => clearTimeout(timeout));
+  };
+  const firstPing = setTimeout(ping, Math.min(60_000, SELF_PING_INTERVAL_MS));
+  firstPing.unref?.();
+  selfPingTimer = setInterval(ping, SELF_PING_INTERVAL_MS);
+  selfPingTimer.unref?.();
+  const intervalLabel = SELF_PING_INTERVAL_MS < 60_000
+    ? `${SELF_PING_INTERVAL_MS / 1000} 秒`
+    : `${Math.round(SELF_PING_INTERVAL_MS / 60_000)} 分钟`;
+  console.log(`[self-ping] 每 ${intervalLabel}访问 ${SELF_URL}/api/health`);
+}
+
 const server = http.createServer(requestListener);
 
 async function main() {
@@ -315,6 +349,7 @@ async function main() {
   }
   console.log('');
   scheduleAutoRefresh();
+  scheduleSelfPing();
 }
 
 main().catch((error) => {
@@ -324,6 +359,7 @@ main().catch((error) => {
 
 function shutdown() {
   if (refreshTimer) clearInterval(refreshTimer);
+  if (selfPingTimer) clearInterval(selfPingTimer);
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 1500).unref();
 }
