@@ -88,7 +88,7 @@ macOS 第一次让 Node 接收入站连接时，如果系统弹出“是否允�
 
 **<https://cctv-daily-transcript.onrender.com>**
 
-源码在 [GitHub 仓库](https://github.com/YYYcjj/cctv-daily-transcript)，推送到 `main` 会自动触发 Render 重新部署。这个地址不依赖本机是否开机，任何网络下的手机、平板、电脑都能打开。Render 免费实例闲置约 15 分钟后会自动休眠，下一次访问时自动冷启动（首次打开可能需要几十秒）；运行期间服务每 15 分钟检查一次当天的新闻更新。
+源码在 [GitHub 仓库](https://github.com/YYYcjj/cctv-daily-transcript)，推送到 `main` 会自动触发 Render 重新部署。这个地址不依赖本机是否开机，任何网络下的手机、平板、电脑都能打开。Render 免费实例闲置约 15 分钟后会自动休眠，下一次访问时自动冷启动（首次打开可能需要几十秒）；仓库里的 `Keep Render service awake` GitHub Actions 每 5 分钟请求一次 `/api/health` 来保持实例活跃。另有一个每日 21:10（北京时间）运行的 `Refresh CCTV archive` 工作流，自动补齐最近 7 天存档并提交回仓库，Render 随之自动重新部署；运行期间服务本身也会每 15 分钟检查一次当天的新闻更新。
 
 本地临时隧道只作为开发预览 / 备用，不建议作为长期分享地址：
 
