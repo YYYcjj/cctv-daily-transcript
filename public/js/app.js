@@ -779,11 +779,25 @@ function jumpFromTocDrawer(link) {
   } catch {
     // 地址栏状态只是方便分享；失败不影响目录跳转。
   }
-  target.scrollIntoView({
-    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    block: 'start'
-  });
-  els.liveStatus.textContent = `已定位到${link.querySelector('.toc-title')?.textContent || '所选新闻'}；目录保持打开。`;
+  const compact = window.matchMedia('(max-width: 980px)').matches;
+  if (compact) {
+    // 手机上抽屉会遮住大部分正文，点选后先收起，才能直接看到跳转到的新闻。
+    closeTocDrawer({ restoreFocus: false });
+  }
+  const scrollMargin = Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+  const top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - scrollMargin);
+  if (compact || prefersReducedMotion()) {
+    // `behavior: auto` 仍会继承 CSS 的 scroll-behavior: smooth；临时覆盖成 auto 才是真正瞬移。
+    const previous = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = 'auto';
+    window.scrollTo(0, top);
+    document.documentElement.style.scrollBehavior = previous;
+  } else {
+    window.scrollTo({ top, behavior: 'smooth' });
+  }
+  els.liveStatus.textContent = compact
+    ? `已定位到${link.querySelector('.toc-title')?.textContent || '所选新闻'}；目录已收起，可再次点“目录”继续选择。`
+    : `已定位到${link.querySelector('.toc-title')?.textContent || '所选新闻'}；目录保持打开。`;
 }
 
 function scheduleTocSpy() {
