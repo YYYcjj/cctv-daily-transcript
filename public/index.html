@@ -10,7 +10,7 @@
     >
     <title>央视每日新闻文字版 · 中央电视台节目文字实录</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/styles.css?v=20261221-layout">
   </head>
   <body class="is-booting">
     <a class="skip-link" href="#issueMain">跳到节目文字版</a>
@@ -44,46 +44,12 @@
           按频道与播出顺序，读《新闻联播》每日文字版与各栏目官方要目
           <span>每条附对应官方视频链接</span>
         </p>
-        <div class="masthead-actions">
-          <span class="masthead-archive">可回查至 <strong>2016.07</strong></span>
-          <button
-            class="action-btn"
-            id="openDateSearchBtn"
-            type="button"
-            data-action="open-date-dialog"
-            aria-haspopup="dialog"
-            aria-controls="dateLayer"
-          >
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="3.5" y="5" width="17" height="15.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" />
-              <path d="M3.5 9.5h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-            </svg>
-            <span>查某一天</span>
-          </button>
-        </div>
       </div>
     </header>
 
     <div class="channel-rail-wrap" id="channelRailWrap">
       <div class="container channel-rail">
         <nav class="channels" id="channelNav" aria-label="按频道筛选"></nav>
-        <div class="rail-date-nav" aria-label="日期切换">
-          <button class="rail-date-arrow" type="button" data-action="prev-date" aria-label="前一天">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.2 5.2 8 10 12.8" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
-          </button>
-          <button
-            class="rail-date-btn"
-            type="button"
-            data-action="open-date-dialog"
-            aria-label="打开日期选择"
-            title="打开日期选择"
-          >
-            <span id="railDateLabel">—</span>
-          </button>
-          <button class="rail-date-arrow" type="button" data-action="next-date" aria-label="后一天">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3.2 4.8 4.8L6 12.8" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
-          </button>
-        </div>
       </div>
     </div>
 
@@ -94,29 +60,30 @@
             <span class="date-step-arrow" aria-hidden="true">←</span>
             <span>前一天</span>
           </button>
-          <div class="date-current">
+          <button
+            class="date-current"
+            id="dateCurrentBtn"
+            type="button"
+            data-action="open-date-dialog"
+            aria-haspopup="dialog"
+            aria-controls="dateLayer"
+            title="选择日期"
+          >
             <span class="date-weekday" id="dateWeekday">—</span>
             <span class="date-full" id="dateFull">正在载入日期…</span>
             <span class="date-badge" id="dateBadge"></span>
-          </div>
+            <span class="date-pick-hint" aria-hidden="true">换日期</span>
+          </button>
           <button class="date-step" type="button" data-action="next-date" aria-label="查看后一天">
             <span>后一天</span>
             <span class="date-step-arrow" aria-hidden="true">→</span>
           </button>
         </div>
-        <form class="date-jump-form" id="dateJumpForm">
-          <label for="dateJumpInput">查某一天</label>
-          <div class="date-jump-controls">
-            <input type="date" id="dateJumpInput" name="date" aria-label="选择要查看的日期">
-            <button class="btn btn--dark" type="submit">查看</button>
-          </div>
-        </form>
       </section>
 
       <section class="program-board" aria-labelledby="boardTitle">
         <div class="board-head">
           <div class="board-heading">
-            <p class="section-kicker">DAILY PROGRAM GUIDE</p>
             <h2 id="boardTitle">当日节目单</h2>
             <p class="board-subtitle" id="boardSubtitle"></p>
           </div>
@@ -165,7 +132,6 @@
         </div>
         <div class="board-foot">
           <p>按播出时间排序，点击节目卡片查看文字版；左右滑动可看全天节目。</p>
-          <p class="board-count" id="boardCount"></p>
         </div>
       </section>
 
@@ -188,22 +154,12 @@
             </span>
           </a>
           <p class="footer-about">
-            以中央电视台官方节目页为来源，按频道与播出顺序整理每日新闻节目的文字实录；《新闻联播》《焦点访谈》提供全文，其他节目提供官方节目要目、分条视频与整期视频入口。
+            文字来自央视网官方节目页，按频道与播出顺序整理。视频和原文版权归中央广播电视总台所有。
           </p>
-        </div>
-        <div class="footer-col">
-          <h2>频道</h2>
-          <ul class="footer-list footer-list--channels">
-            <li><button type="button" data-action="select-channel" data-channel="cctv1">CCTV-1 综合 <span>1</span></button></li>
-            <li><button type="button" data-action="select-channel" data-channel="cctv2">CCTV-2 财经 <span>2</span></button></li>
-            <li><button type="button" data-action="select-channel" data-channel="cctv4">CCTV-4 中文国际 <span>4</span></button></li>
-            <li><button type="button" data-action="select-channel" data-channel="cctv13">CCTV-13 新闻 <span>13</span></button></li>
-          </ul>
         </div>
         <div class="footer-col">
           <h2>存档说明</h2>
           <ul class="footer-list footer-list--plain">
-            <li>已存档 <strong id="footerDays">—</strong> 天节目资料</li>
             <li id="footerArchive">—</li>
             <li>《新闻联播》文字版可回查至 2016 年 7 月</li>
             <li>历史日期首次打开时自动向央视网调取</li>
@@ -211,7 +167,7 @@
         </div>
       </div>
       <div class="container footer-update-row">
-        <p id="footerUpdated">—</p>
+        <p id="footerUpdated">数据来源：央视网官方节目页 · 每 15 分钟自动检查更新</p>
         <button class="footer-refresh" id="footerRefreshBtn" type="button" data-action="refresh-data">
           <span class="refresh-icon" aria-hidden="true">↻</span>
           <span>检查今日更新</span>
@@ -227,7 +183,6 @@
       <div class="overlay-backdrop" data-action="close-date-dialog"></div>
       <section class="date-dialog" role="dialog" aria-modal="true" aria-labelledby="dateDialogTitle">
         <div class="date-dialog-head">
-          <span class="dialog-kicker">DATE ARCHIVE</span>
           <button class="dialog-close" type="button" data-action="close-date-dialog" aria-label="关闭日期选择">
             关闭 <kbd>Esc</kbd>
           </button>
@@ -289,7 +244,6 @@
       <section class="toc-drawer" role="dialog" aria-modal="true" aria-labelledby="tocDrawerTitle">
         <header class="toc-drawer-head">
           <div>
-            <p class="toc-drawer-kicker">THIS EDITION</p>
             <h2 id="tocDrawerTitle">本期目录</h2>
             <p class="toc-drawer-sub" id="tocDrawerSub"></p>
           </div>
@@ -305,7 +259,6 @@
     <div class="day-loading-layer" id="dayLoadingLayer" hidden role="status" aria-live="polite">
       <div class="day-loading-card">
         <div class="loading-seal" aria-hidden="true">央</div>
-        <p class="loading-kicker">ARCHIVE LOOKUP</p>
         <h2 id="dayLoadingTitle">正在载入…</h2>
         <p id="dayLoadingText">首次打开历史日期时，需要从央视网调取节目页与文字稿，请稍候。</p>
         <div class="loading-bar" aria-hidden="true"><span></span></div>
@@ -327,6 +280,6 @@
       <div class="noscript-note">本站需要启用 JavaScript 才能选择日期、筛选频道与阅读节目文字版。</div>
     </noscript>
 
-    <script type="module" src="/js/app.js?v=20261216-mobiletoc"></script>
+    <script type="module" src="/js/app.js?v=20261221-layout"></script>
   </body>
 </html>

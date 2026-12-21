@@ -21,16 +21,13 @@ const els = {
   footer: document.querySelector('.site-footer'),
   channelRailWrap: byId('channelRailWrap'),
   channelNav: byId('channelNav'),
-  railDateLabel: byId('railDateLabel'),
   toplineUpdated: byId('toplineUpdated'),
   toplineDays: byId('toplineDays'),
   dateWeekday: byId('dateWeekday'),
   dateFull: byId('dateFull'),
   dateBadge: byId('dateBadge'),
-  dateJumpForm: byId('dateJumpForm'),
-  dateJumpInput: byId('dateJumpInput'),
+  dateCurrentBtn: byId('dateCurrentBtn'),
   boardSubtitle: byId('boardSubtitle'),
-  boardCount: byId('boardCount'),
   daySearchBox: byId('daySearchBox'),
   daySearchInput: byId('daySearchInput'),
   daySearchClear: byId('daySearchClear'),
@@ -39,7 +36,6 @@ const els = {
   issueToc: byId('issueToc'),
   issueMain: byId('issueMain'),
   liveStatus: byId('liveStatus'),
-  footerDays: byId('footerDays'),
   footerArchive: byId('footerArchive'),
   footerUpdated: byId('footerUpdated'),
   footerRefreshBtn: byId('footerRefreshBtn'),
@@ -441,13 +437,10 @@ function renderTopbar() {
   const meta = state.meta;
   els.toplineUpdated.textContent = meta.updatedAt ? `更新于 ${formatUpdateLabel(meta.updatedAt)}` : '更新于 —';
   els.toplineDays.textContent = `已存档 ${formatNumber(meta.totals.days)} 天`;
-  els.footerDays.textContent = formatNumber(meta.totals.days);
   els.footerArchive.textContent = meta.earliestDate
     ? `存档范围 ${numericDate(meta.earliestDate)} — ${numericDate(meta.latestDate)}`
     : '暂无存档';
-  els.footerUpdated.textContent = meta.updatedAt
-    ? `最近更新 ${formatUpdateLabel(meta.updatedAt)} · 数据来源：央视网官方节目页 · 每 15 分钟自动检查`
-    : '数据来源：央视网官方节目页';
+  els.footerUpdated.textContent = '数据来源：央视网官方节目页 · 每 15 分钟自动检查更新';
 }
 
 function dateBadgeInfo() {
@@ -467,16 +460,16 @@ function renderDateChrome() {
   if (!state.meta || !state.date) return;
   els.dateWeekday.textContent = weekdayOf(state.date);
   els.dateFull.textContent = fullDateLabel(state.date);
-  els.railDateLabel.textContent = numericMonthDay(state.date);
+  els.dateCurrentBtn.setAttribute(
+    'aria-label',
+    `选择日期，当前为 ${fullDateLabel(state.date)} ${weekdayOf(state.date)}`
+  );
   const badge = dateBadgeInfo();
   els.dateBadge.textContent = badge.text;
   els.dateBadge.className = `date-badge${badge.tone ? ` date-badge--${badge.tone}` : ''}`;
 
   const min = state.meta.archiveStart;
   const max = state.meta.today;
-  els.dateJumpInput.min = min;
-  els.dateJumpInput.max = max;
-  els.dateJumpInput.value = state.date;
   els.modalDateInput.min = min;
   els.modalDateInput.max = max;
   if (document.activeElement !== els.modalDateInput) els.modalDateInput.value = state.date;
@@ -527,10 +520,11 @@ function renderChannelNav() {
 
 function renderBoardHeader(programs) {
   const channelText = state.channel === 'all' ? '全部频道' : channelLabel(state.channel);
-  els.boardSubtitle.textContent = `${fullDateLabel(state.date)} ${weekdayOf(state.date)} · ${channelText} · 共 ${formatNumber(programs.length)} 档节目`;
   const fullPrograms = programs.filter((program) => program.transcriptMode === 'full').length;
   const outlinePrograms = programs.length - fullPrograms;
-  els.boardCount.textContent = `${programs.length} 档节目 · ${fullPrograms} 档全文 · ${outlinePrograms} 档要目`;
+  els.boardSubtitle.textContent = `${channelText} · ${formatNumber(programs.length)} 档节目 · ${fullPrograms} 档全文${
+    outlinePrograms ? ` · ${outlinePrograms} 档要目` : ''
+  }`;
 }
 
 function renderFooter() {
@@ -650,7 +644,6 @@ function tocMarkup(program) {
   const items = program.items || [];
   return html`<div class="toc-sticky" data-toc-root="true">
     <div class="toc-head">
-      <p class="toc-kicker">CONTENTS</p>
       <h2>本期目录</h2>
       <p class="toc-sub">${program.programName} · ${program.airTime}</p>
     </div>
@@ -659,25 +652,6 @@ function tocMarkup(program) {
     </ol>
     <p class="toc-foot">共 ${items.length} 条 · 按播出顺序</p>
   </div>`;
-}
-
-function mobileTocTriggerMarkup(program) {
-  if (program.transcriptMode !== 'full') return '';
-  const count = (program.items || []).length;
-  return html`<button
-    type="button"
-    class="mobile-toc-trigger"
-    data-action="open-toc-drawer"
-    aria-haspopup="dialog"
-    aria-controls="tocLayer"
-  >
-    <span class="mobile-toc-trigger-copy">
-      <span class="mobile-toc-trigger-kicker">CONTENTS</span>
-      <strong>本期目录</strong>
-    </span>
-    <span class="mobile-toc-trigger-count">共 ${count} 条</span>
-    <span class="mobile-toc-trigger-open">展开目录 <span aria-hidden="true">＋</span></span>
-  </button>`;
 }
 
 function tocDrawerMarkup(program) {
@@ -820,7 +794,6 @@ function programHeaderMarkup(program) {
   const kickerBits = [];
   if (program.airTime) kickerBits.push(program.airTime);
   if (duration) kickerBits.push(duration);
-  if (!full && segmentCount >= 2) kickerBits.push(`分条 ${segmentCount} 条`);
 
   let summaryText;
   if (program.programId === 'xwlb' && full) {
@@ -832,16 +805,15 @@ function programHeaderMarkup(program) {
     const count = (program.items || []).length;
     summaryText = `本期完整文字稿，共 ${count} 条。按官方节目页顺序排列，文末附对应视频。`;
   } else {
-    const pointsCount = program.summaryPoints?.length || 0;
     summaryText =
       segmentCount >= 2
-        ? `央视网没有提供这期节目的逐字稿，但提供了 ${pointsCount} 条要目，并将本期拆成 ${segmentCount} 条单条视频。下面会按官方顺序列出，可逐条点看。`
-        : `央视网没有提供这期节目的逐字稿，也未把本期拆成单条视频；官方只提供了 ${pointsCount} 条要目与整期视频。`;
+        ? '央视网未发布这期节目的逐字稿；以下为官方节目页提供的要目与单条视频信息。'
+        : '央视网未发布这期节目的逐字稿，也未拆分单条视频；以下仅为官方节目页要目。';
   }
 
   return html`<header class="program-head">
     <div class="program-kicker">
-      <span class="program-kicker-mode">${full ? '文字实录' : segmentCount >= 2 ? '官方要目与分条' : '官方节目要目'}</span>
+      <span class="program-kicker-mode">${full ? '文字实录' : segmentCount >= 2 ? '官方要目与单条视频' : '官方节目要目'}</span>
       <span class="kicker-rule" aria-hidden="true"></span>
       <span class="program-kicker-channels">${channelPills}</span>
       ${kickerBits.map((bit) => html`<span class="kicker-sep" aria-hidden="true">·</span><span>${bit}</span>`)}
@@ -859,12 +831,6 @@ function programHeaderMarkup(program) {
           </a>`
         : ''}
       <button class="btn btn--ghost" type="button" data-action="copy-page-link">复制本页链接</button>
-      ${!full && segmentCount >= 2
-        ? html`<a class="outline-jump-link" href="#breakdownTitle">
-            查看 ${segmentCount} 条节目分条 <span aria-hidden="true">↓</span>
-          </a>`
-        : ''}
-      <span class="program-stamp">来源：央视网节目页</span>
     </div>
   </header>`;
 }
@@ -878,10 +844,8 @@ function transcriptSectionMarkup(program, item, index) {
       <div class="section-heading">
         <h2 class="section-title">${item.title}</h2>
         <div class="section-meta">
-          ${item.duration ? html`<span>时长 ${item.duration}</span><span class="meta-dot" aria-hidden="true"></span>` : ''}
-          <span>${program.programName}</span>
-          <span class="meta-dot" aria-hidden="true"></span>
-          <span>${missing ? '官方页面暂无文字稿' : '文字稿'}</span>
+          ${item.duration ? html`<span>时长 ${item.duration}</span>` : ''}
+          ${missing ? html`<span>官方页面暂无文字稿</span>` : ''}
         </div>
       </div>
     </header>
@@ -893,7 +857,6 @@ function transcriptSectionMarkup(program, item, index) {
         : paragraphs.map((paragraph) => html`<p>${paragraph}</p>`)}
     </div>
     <footer class="section-foot">
-      <span class="section-source">来源：央视网 · ${program.programName}</span>
       ${item.url
         ? html`<a class="section-video-link" href="${item.url}" target="_blank" rel="noopener noreferrer">
             观看本条对应视频 <span aria-hidden="true">↗</span>
@@ -920,10 +883,7 @@ function segmentItemMarkup(segment, index) {
         </a>
       </h3>
       ${showBrief ? html`<p class="segment-brief">${segment.brief}</p>` : ''}
-      <div class="segment-meta">
-        ${segment.duration ? html`<span>时长 ${segment.duration}</span>` : ''}
-        <span>官方单条视频</span>
-      </div>
+      ${segment.duration ? html`<div class="segment-meta"><span>时长 ${segment.duration}</span></div>` : ''}
     </div>
     <a
       class="segment-arrow"
@@ -940,38 +900,52 @@ function segmentsMarkup(program) {
   if (segments.length < 2) return '';
   return html`<section class="breakdown-panel" aria-labelledby="breakdownTitle">
     <div class="breakdown-head">
-      <div>
-        <p class="section-kicker">OFFICIAL SEGMENT GUIDE</p>
-        <h2 id="breakdownTitle">本期节目分条</h2>
-      </div>
-      <span class="breakdown-count">${segments.length} 条 · 据央视网节目页</span>
+      <h2 id="breakdownTitle">本期节目分条</h2>
+      <span class="breakdown-count">${segments.length} 条</span>
     </div>
-    <p class="breakdown-note">
-      央视网没有提供本期逐字稿，但把节目拆成了以下单条视频。标题、简述和时长均来自央视网，按节目列表顺序排列；点击标题或箭头可观看对应片段。
-    </p>
+    <p class="breakdown-note">按央视网单条视频列表顺序；点击标题或箭头观看对应片段。</p>
     <ol class="segment-list">
       ${segments.map((segment, index) => segmentItemMarkup(segment, index))}
     </ol>
-    <p class="breakdown-end">以上为官方单条视频分条，不是逐字稿；完整节目请观看整期视频。</p>
   </section>`;
 }
 
-function outlineMarkup(program) {
+function outlinePointMatchesSegment(point, segments) {
+  const normalized = comparableText(point);
+  if (normalized.length < 4) return false;
+  return segments.some((segment) => {
+    const title = comparableText(segment.title);
+    if (!title) return false;
+    if (title === normalized || title.includes(normalized) || normalized.includes(title)) return true;
+    const pointChars = new Set(normalized);
+    const titleChars = new Set(title);
+    let shared = 0;
+    for (const char of pointChars) if (titleChars.has(char)) shared += 1;
+    const union = pointChars.size + titleChars.size - shared;
+    return union > 0 && shared / union >= 0.6;
+  });
+}
+
+/**
+ * 单条视频的标题通常已经覆盖了官方要目。只留下没被单条视频覆盖的
+ * 要目，避免同一页里把同一条新闻连续列两遍。
+ */
+function outlinePointsOutsideSegments(program) {
   const points = program.summaryPoints || [];
-  const segmentCount = program.segmentCount ?? program.segments?.length ?? 0;
-  const duration = formatDurationText(program);
+  const segments = program.segments || [];
+  if (segments.length < 2) return points;
+  return points.filter((point) => !outlinePointMatchesSegment(point, segments));
+}
+
+function outlineMarkup(program, points = program.summaryPoints || [], { supplemental = false } = {}) {
   return html`<section class="outline-panel" aria-labelledby="outlineTitle">
     <div class="outline-head">
-      <div>
-        <p class="section-kicker">PROGRAM OUTLINE</p>
-        <h2 id="outlineTitle">本期节目要目</h2>
-      </div>
-      <span class="outline-source">据央视网节目页</span>
+      <h2 id="outlineTitle">${supplemental ? '其他官方要目' : '本期节目要目'}</h2>
+      <span class="outline-source">央视网节目页</span>
     </div>
-    <p class="outline-note">
-      以下为央视网节目页的“本期节目主要内容”，仅做了分段与去编号整理，不是完整文字稿。
-      ${duration ? `本期时长 ${duration}。` : ''}
-    </p>
+    ${supplemental
+      ? html`<p class="outline-note">以下是央视网节目页要目中，未被单条视频标题涵盖的内容。</p>`
+      : ''}
     ${points.length
       ? html`<ol class="outline-list">
           ${points.map(
@@ -982,17 +956,6 @@ function outlineMarkup(program) {
           )}
         </ol>`
       : html`<div class="transcript-missing"><p>这期节目的官方页面暂未提供要目文字，请直接观看整期节目。</p></div>`}
-    ${segmentCount < 2
-      ? html`<p class="outline-limit-note">本期没有更细的官方文字拆分，可点击“观看整期节目”查看完整内容。</p>`
-      : ''}
-    ${program.episodeUrl
-      ? html`<div class="outline-cta">
-          <a class="btn btn--dark" href="${program.episodeUrl}" target="_blank" rel="noopener noreferrer">
-            观看整期节目 <span aria-hidden="true">↗</span>
-          </a>
-          <span class="outline-cta-note">对应视频：${program.programName} · ${program.airTime || ''}</span>
-        </div>`
-      : ''}
   </section>`;
 }
 
@@ -1000,24 +963,24 @@ function fullProgramMarkup(program) {
   const items = program.items || [];
   const sections = items.map((item, index) => transcriptSectionMarkup(program, item, index));
   return html`${programHeaderMarkup(program)}
-    ${mobileTocTriggerMarkup(program)}
     <div class="transcript-sections">
       ${sections}
-    </div>
-    <div class="issue-end">
-      <span></span><i aria-hidden="true">◆</i><span></span>
-      <p>以上为《${program.programName}》本期文字稿 · 按央视网节目页播出顺序整理</p>
     </div>`;
 }
 
 function outlineProgramMarkup(program) {
-  return html`${programHeaderMarkup(program)}${outlineMarkup(program)}${segmentsMarkup(program)}`;
+  const extraPoints = outlinePointsOutsideSegments(program);
+  const hasSegments = (program.segments || []).length >= 2;
+  return html`${programHeaderMarkup(program)}
+    ${extraPoints.length || !hasSegments
+      ? outlineMarkup(program, extraPoints, { supplemental: hasSegments })
+      : ''}
+    ${segmentsMarkup(program)}`;
 }
 
 function emptyProgramsMarkup() {
   return html`<div class="issue-empty">
     <div class="empty-glyph" aria-hidden="true">央</div>
-    <p class="section-kicker">NO PROGRAM HERE</p>
     <h2>当前频道在这一天暂无节目</h2>
     <p>可以切换到“全部频道”，或者查看最近一期完整文字版。</p>
     <div class="empty-actions">
@@ -1157,7 +1120,6 @@ function searchHitMarkup(hit, index) {
 
 function searchEmptyMarkup(tokens) {
   return html`<div class="search-empty">
-    <p class="section-kicker">NO MATCHES</p>
     <h2>这一天没有找到相符的节目内容</h2>
     <p>可以换一个更短的关键词，或清空搜索返回当日节目单。</p>
     <div class="search-suggestions">
@@ -1185,11 +1147,9 @@ function renderSearchView(programs, query) {
   els.editionBody.classList.add('is-searching');
   els.editionBody.classList.remove('no-toc');
   els.issueToc.innerHTML = '';
-  els.boardCount.textContent = `检索到 ${results.length} 条`;
 
   els.issueMain.innerHTML = serialize(html`<div class="search-view">
     <header class="search-view-head">
-      <p class="section-kicker">SEARCH THIS DAY</p>
       <h1 class="search-view-title">这一天里的检索结果</h1>
       <p class="search-view-sub">
         “${query.trim()}” · ${fullDateLabel(state.date)} ${weekdayOf(state.date)} · ${channelText} ·
@@ -1224,10 +1184,6 @@ function renderIssue(viewPrograms) {
   if (state.tocDrawerOpen) closeTocDrawer({ restoreFocus: false });
   els.tocFab.hidden = true;
   state.tocActiveId = null;
-  const fullPrograms = viewPrograms.filter((program) => program.transcriptMode === 'full').length;
-  els.boardCount.textContent = `${viewPrograms.length} 档节目 · ${fullPrograms} 档全文 · ${
-    viewPrograms.length - fullPrograms
-  } 档要目`;
   const tokens = tokenizeQuery(state.q);
   if (tokens.length) {
     renderSearchView(viewPrograms, state.q);
@@ -1940,18 +1896,6 @@ function bindEvents() {
       event.preventDefault();
       clearSearch();
     }
-  });
-
-  els.dateJumpForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const value = els.dateJumpInput.value;
-    if (!isValidDateString(value)) {
-      showToast('请先选择一个日期。', 'error');
-      return;
-    }
-    loadDate(value, { scroll: true }).then((ok) => {
-      if (!ok) els.dateJumpInput.value = state.date;
-    });
   });
 
   els.modalDateForm.addEventListener('submit', (event) => {

@@ -327,7 +327,7 @@ mark {
 
 .masthead {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 30px;
   padding-top: 20px;
@@ -674,6 +674,35 @@ mark {
   flex-wrap: wrap;
   gap: 9px 12px;
   min-width: 0;
+  margin: -2px -4px;
+  padding: 2px 4px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.date-current:hover .date-full {
+  color: var(--red);
+}
+
+.date-current:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 4px;
+}
+
+.date-pick-hint {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px 1px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
 .date-weekday {
@@ -2313,7 +2342,7 @@ input[type="date"] {
 
 .footer-main {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(150px, 0.55fr) minmax(210px, 0.7fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(210px, 0.7fr);
   gap: 42px;
   padding-top: 44px;
   padding-bottom: 34px;
@@ -2529,7 +2558,7 @@ input[type="date"] {
 .date-dialog-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 16px;
 }
 
@@ -3191,13 +3220,13 @@ input[type="date"] {
   }
 
   .footer-main {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px 34px;
     padding-top: 36px;
   }
 
   .footer-brand-wrap {
-    grid-column: 1 / -1;
+    grid-column: auto;
   }
 }
 
@@ -3208,7 +3237,7 @@ input[type="date"] {
   }
 
   .masthead {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 8px;
     padding-top: 12px;
     padding-bottom: 12px;
@@ -3291,6 +3320,10 @@ input[type="date"] {
     justify-content: center;
     gap: 4px 9px;
     text-align: center;
+  }
+
+  .date-pick-hint {
+    display: none;
   }
 
   .date-weekday {
